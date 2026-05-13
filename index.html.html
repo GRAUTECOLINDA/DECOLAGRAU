@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Avaliação Decola Grau</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:#000;
+color:#fff;
+}
+
+.banner{
+width:100%;
+height:340px;
+background:url('https://i.imgur.com/bZdnv2D.jpeg') center top/cover no-repeat;
+position:relative;
+}
+
+.banner::after{
+content:"";
+position:absolute;
+width:100%;
+height:100%;
+background:linear-gradient(to bottom, rgba(0,0,0,0.3), #000);
+}
+
+.container{
+max-width:650px;
+margin:-100px auto 40px;
+background:rgba(0,0,0,0.93);
+padding:25px;
+border-radius:15px;
+box-shadow:0 0 35px rgba(0,255,150,0.5);
+position:relative;
+z-index:2;
+}
+
+h1{
+text-align:center;
+color:#00ff9c;
+margin-bottom:20px;
+}
+
+input,
+textarea{
+width:100%;
+padding:14px;
+margin-bottom:12px;
+border-radius:8px;
+border:none;
+background:#111;
+color:#fff;
+box-sizing:border-box;
+font-size:15px;
+}
+
+.pergunta{
+margin-bottom:20px;
+border-bottom:1px solid #333;
+padding-bottom:15px;
+}
+
+.opcoes{
+display:flex;
+justify-content:space-between;
+gap:8px;
+margin-top:10px;
+}
+
+.opcoes label{
+flex:1;
+text-align:center;
+background:#111;
+padding:10px;
+border-radius:8px;
+cursor:pointer;
+transition:0.3s;
+border:1px solid #333;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+font-size:14px;
+}
+
+.opcoes label:hover{
+background:#00ff9c;
+color:#000;
+transform:scale(1.05);
+}
+
+input[type="radio"]{
+transform:scale(1.4);
+margin-bottom:8px;
+}
+
+button{
+width:100%;
+padding:15px;
+background:linear-gradient(90deg,#00ff9c,#00c3ff);
+border:none;
+border-radius:10px;
+font-weight:bold;
+cursor:pointer;
+font-size:16px;
+color:#000;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.02);
+}
+
+.sucesso{
+text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="banner"></div>
+
+<div class="container" id="main">
+
+<h1>🚀 Avaliação Decola Grau</h1>
+
+<input type="text" id="nome" placeholder="Seu nome completo">
+
+<input type="text" id="whats" placeholder="Seu WhatsApp">
+
+<div id="perguntas"></div>
+
+<textarea id="sugestao" placeholder="Sugestão (opcional)"></textarea>
+
+<button onclick="enviar()">
+Enviar Avaliação
+</button>
+
+</div>
+
+<script>
+
+// ======================================
+// CONFIG SUPABASE
+// ======================================
+
+const SUPABASE_URL = "https://rtanvaxglbzscgpkjttj.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_dE2sOPiVO7UtnJSeETcVnQ_b75ldze-";
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ======================================
+// PERGUNTAS
+// ======================================
+
+const perguntas = [
+
+"Como você avalia o DECOLA GRAU?",
+"O instrutor atendeu suas expectativas?",
+"O tema do DECOLA foi relevante?",
+"Como avalia a estrutura da escola?",
+"Como foi o atendimento da nossa equipe?",
+"Como avalia a coordenação pedagógica?",
+"O curso escolhido atendeu sua expectativa?"
+
+];
+
+const container = document.getElementById("perguntas");
+
+perguntas.forEach((p,i)=>{
+
+let html = `
+<div class="pergunta">
+
+<p><strong>${i+1}.</strong> ${p}</p>
+
+<div class="opcoes">
+`;
+
+for(let n=1;n<=5;n++){
+
+html += `
+<label>
+<input type="radio" name="p${i}" value="${n}">
+${n}
+</label>
+`;
+
+}
+
+html += `
+</div>
+
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#aaa;margin-top:5px;">
+<span>Ruim</span>
+<span>Muito Bom</span>
+</div>
+
+</div>
+`;
+
+container.innerHTML += html;
+
+});
+
+// ======================================
+// ENVIAR
+// ======================================
+
+async function enviar(){
+
+let nome = document.getElementById("nome").value.trim();
+let whats = document.getElementById("whats").value.trim();
+let sugestao = document.getElementById("sugestao").value.trim();
+
+if(!nome || !whats){
+
+alert("Preencha nome e WhatsApp");
+return;
+
+}
+
+let respostas = [];
+let todas = true;
+
+for(let i=0;i<perguntas.length;i++){
+
+let r = document.querySelector(`input[name="p${i}"]:checked`);
+
+if(r){
+
+respostas.push(parseInt(r.value));
+
+}else{
+
+todas = false;
+
+}
+
+}
+
+if(!todas){
+
+alert("Responda todas as perguntas");
+return;
+
+}
+
+// ======================================
+// ENVIO SUPABASE
+// ======================================
+
+const { data, error } = await supabaseClient
+.from("avaliacoes")
+.insert([
+{
+"Nome": nome,
+"WhatsApp": whats,
+"Decola": respostas[0],
+"Instrutor": respostas[1],
+"Tema": respostas[2],
+"Estrutura": respostas[3],
+"Atendimento": respostas[4],
+"Coordenacao": respostas[5],
+"Expectativa": respostas[6],
+"Sugestao": sugestao
+}
+]);
+
+// ======================================
+// SUCESSO
+// ======================================
+
+document.getElementById("main").innerHTML = `
+
+<div class="sucesso">
+
+<h1>Obrigado, ${nome}! 🚀</h1>
+
+<p>Sua avaliação foi enviada com sucesso.</p>
+
+</div>
+
+`;
+
+}
+
+</script>
+
+</body>
+</html>
